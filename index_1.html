@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>테크이노베이션 사규 챗봇</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F7F5F0; --surface: #FFFFFF; --border: #E5E1D8; --border-mid: #CEC9BE;
+    --text-1: #1A1916; --text-2: #6B6760; --text-3: #A09C94;
+    --accent: #2D5016; --accent-lt: #EBF2E3; --accent-md: #4A7A24;
+    --user-bg: #2D5016; --user-txt: #EBF2E3;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); font-family: 'Noto Sans KR', sans-serif; font-size: 14px; }
+
+  /* SETUP */
+  #setup-screen { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 24px; }
+  .setup-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: 16px; padding: 32px; max-width: 460px; width: 100%; }
+  .setup-logo { width: 44px; height: 44px; background: var(--accent); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-bottom: 16px; }
+  .setup-logo svg { width: 22px; height: 22px; }
+  .setup-card h1 { font-size: 18px; font-weight: 600; color: var(--text-1); margin-bottom: 6px; }
+  .setup-card p { font-size: 13px; color: var(--text-2); line-height: 1.65; margin-bottom: 20px; }
+  .field-label { font-size: 12px; font-weight: 500; color: var(--text-2); margin-bottom: 6px; }
+  .api-input { width: 100%; padding: 10px 12px; border: 1px solid var(--border-mid); border-radius: 10px; font-family: 'Noto Sans KR', sans-serif; font-size: 13px; color: var(--text-1); background: var(--bg); outline: none; transition: border-color .15s; }
+  .api-input:focus { border-color: var(--accent-md); box-shadow: 0 0 0 3px rgba(74,122,36,.1); }
+  .start-btn { width: 100%; margin-top: 14px; padding: 11px; border: none; background: var(--accent); color: #EBF2E3; border-radius: 10px; font-family: 'Noto Sans KR', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; transition: background .15s; }
+  .start-btn:hover { background: var(--accent-md); }
+  .setup-note { margin-top: 14px; padding: 10px 12px; background: #EBF2E3; border-radius: 8px; border: 0.5px solid #A8D47A; font-size: 12px; color: #2D5016; line-height: 1.65; }
+  .setup-link { color: var(--accent-md); text-decoration: none; font-weight: 500; }
+  .setup-link:hover { text-decoration: underline; }
+  .free-badge { display: inline-block; background: #D4EDDA; color: #1A6B35; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 10px; margin-bottom: 12px; letter-spacing: .03em; }
+
+  /* CHAT */
+  #chat-app { display: none; flex-direction: column; height: 100vh; max-width: 720px; margin: 0 auto; }
+  .header { padding: 14px 18px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 11px; flex-shrink: 0; }
+  .h-logo { width: 36px; height: 36px; background: var(--accent); border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .h-logo svg { width: 18px; height: 18px; }
+  .h-info { flex: 1; }
+  .h-title { font-size: 15px; font-weight: 600; color: var(--text-1); }
+  .h-sub { font-size: 11px; color: var(--text-3); margin-top: 1px; }
+  .h-status { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-3); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: #52A031; box-shadow: 0 0 0 2px #D5EEC4; }
+  .reset-btn { padding: 5px 11px; border: 0.5px solid var(--border-mid); border-radius: 20px; background: transparent; font-family: 'Noto Sans KR', sans-serif; font-size: 11px; color: var(--text-2); cursor: pointer; transition: all .15s; }
+  .reset-btn:hover { background: var(--bg); color: var(--text-1); }
+  .quick-bar { padding: 10px 16px 9px; background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .quick-label { font-size: 10px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--text-3); margin-bottom: 7px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { font-size: 12px; padding: 5px 12px; border-radius: 20px; border: 1px solid var(--border-mid); background: #F0EDE6; color: var(--text-2); cursor: pointer; line-height: 1.4; transition: all .15s; white-space: nowrap; font-family: 'Noto Sans KR', sans-serif; }
+  .chip:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .messages { flex: 1; overflow-y: auto; padding: 18px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .messages::-webkit-scrollbar { width: 4px; }
+  .messages::-webkit-scrollbar-thumb { background: var(--border-mid); border-radius: 4px; }
+  .msg-row { display: flex; gap: 8px; align-items: flex-end; }
+  .msg-row.user { flex-direction: row-reverse; }
+  .avatar { width: 28px; height: 28px; border-radius: 8px; background: var(--accent-lt); border: 1px solid #C9E0B4; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: var(--accent); flex-shrink: 0; }
+  .avatar.u { background: var(--accent); color: var(--user-txt); border-color: var(--accent); font-size: 10px; }
+  .bubble { max-width: 78%; padding: 10px 14px; font-size: 13.5px; line-height: 1.75; background: var(--surface); border: 1px solid var(--border); border-radius: 4px 14px 14px 14px; color: var(--text-1); word-break: keep-all; }
+  .msg-row.user .bubble { background: var(--user-bg); color: var(--user-txt); border-color: var(--user-bg); border-radius: 14px 4px 14px 14px; }
+  .typing { display: flex; gap: 4px; align-items: center; padding: 13px 16px !important; }
+  .td { width: 5px; height: 5px; border-radius: 50%; background: var(--text-3); animation: blink 1.2s infinite; }
+  .td:nth-child(2) { animation-delay: .2s; }
+  .td:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%,80%,100%{opacity:.2} 40%{opacity:1} }
+  .date-divider { text-align: center; font-size: 11px; color: var(--text-3); margin: 2px 0; position: relative; }
+  .date-divider::before, .date-divider::after { content: ''; position: absolute; top: 50%; width: 38%; height: 1px; background: var(--border); }
+  .date-divider::before { left: 0; } .date-divider::after { right: 0; }
+  .input-bar { padding: 10px 14px 14px; background: var(--surface); border-top: 1px solid var(--border); flex-shrink: 0; }
+  .input-wrap { display: flex; gap: 8px; align-items: flex-end; background: var(--bg); border: 1px solid var(--border-mid); border-radius: 14px; padding: 8px 8px 8px 13px; transition: border-color .15s; }
+  .input-wrap:focus-within { border-color: var(--accent-md); box-shadow: 0 0 0 3px rgba(74,122,36,.1); }
+  textarea.msg-input { flex: 1; border: none; background: transparent; resize: none; outline: none; font-family: 'Noto Sans KR', sans-serif; font-size: 13.5px; color: var(--text-1); line-height: 1.5; max-height: 100px; overflow-y: auto; }
+  textarea.msg-input::placeholder { color: var(--text-3); }
+  .send-btn { width: 34px; height: 34px; border-radius: 10px; background: var(--accent); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background .15s, transform .1s; flex-shrink: 0; }
+  .send-btn:hover { background: var(--accent-md); }
+  .send-btn:active { transform: scale(.94); }
+  .send-btn svg { width: 14px; height: 14px; }
+  .input-hint { font-size: 11px; color: var(--text-3); text-align: center; margin-top: 7px; }
+</style>
+</head>
+<body>
+
+<div id="setup-screen">
+  <div class="setup-card">
+    <div class="setup-logo">
+      <svg viewBox="0 0 22 22" fill="none"><path d="M3 5h16M3 11h10M3 17h7" stroke="#EBF2E3" stroke-width="2" stroke-linecap="round"/></svg>
+    </div>
+    <div class="free-badge">✓ 완전 무료</div>
+    <h1>테크이노베이션 사규 챗봇</h1>
+    <p>경비·출장·연차·급여·조직도 등 사내 규정을 바로 검색하세요.<br>Google AI Studio API 키를 입력하면 무료로 사용할 수 있어요.</p>
+    <div class="field-label">Google AI Studio API 키</div>
+    <input class="api-input" type="password" id="api-key-input" placeholder="AIzaSy..." autocomplete="off">
+    <button class="start-btn" onclick="startChat()">챗봇 시작하기</button>
+    <div class="setup-note">
+      🔑 무료 API 키 발급: <a class="setup-link" href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a><br>
+      Google 계정으로 로그인 → "Create API Key" 클릭 → 복사<br><br>
+      <strong>팀 공용으로 쓰려면:</strong> 파일 내 <code style="font-family:monospace;font-size:11px;background:rgba(0,0,0,.06);padding:1px 4px;border-radius:3px;">TEAM_API_KEY</code>에 키를 미리 입력해두면 이 화면이 뜨지 않아요.
+    </div>
+  </div>
+</div>
+
+<div id="chat-app">
+  <div class="header">
+    <div class="h-logo">
+      <svg viewBox="0 0 18 18" fill="none"><path d="M2 4h14M2 9h9M2 14h6" stroke="#EBF2E3" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </div>
+    <div class="h-info">
+      <div class="h-title">테크이노베이션 사규 챗봇</div>
+      <div class="h-sub">경비 · 출장 · 연차 · 급여 · 조직 · 보고서</div>
+    </div>
+    <div class="h-status"><div class="dot"></div>응답 가능</div>
+    <button class="reset-btn" onclick="resetChat()">대화 초기화</button>
+  </div>
+
+  <div class="quick-bar">
+    <div class="quick-label">바로 질문하기</div>
+    <div class="chips">
+      <button class="chip" onclick="ask('출장 숙박비 한도가 얼마예요?')">출장 숙박비</button>
+      <button class="chip" onclick="ask('법인카드로 뭘 쓸 수 있나요?')">법인카드 범위</button>
+      <button class="chip" onclick="ask('경비 청구 절차 알려주세요')">경비 청구 절차</button>
+      <button class="chip" onclick="ask('연차는 몇 일이에요?')">연차 일수</button>
+      <button class="chip" onclick="ask('출장 신청 며칠 전에 해야 해요?')">출장 신청</button>
+      <button class="chip" onclick="ask('영업팀 팀장이 누구예요?')">조직 문의</button>
+      <button class="chip" onclick="ask('2026년 급여 인상률이 어떻게 되나요?')">급여 인상</button>
+      <button class="chip" onclick="ask('출장보고서 언제까지 제출해야 해요?')">출장보고서</button>
+    </div>
+  </div>
+
+  <div class="messages" id="messages">
+    <div class="date-divider">오늘</div>
+    <div class="msg-row">
+      <div class="avatar">TI</div>
+      <div class="bubble">안녕하세요! 테크이노베이션 사규 챗봇이에요 😊<br><br>경비청구, 법인카드, 출장비, 연차·휴가, 급여, 조직도, 보고서 양식 등 궁금하신 사내 규정을 편하게 질문해주세요.</div>
+    </div>
+  </div>
+
+  <div class="input-bar">
+    <div class="input-wrap">
+      <textarea class="msg-input" id="msg-input" rows="1" placeholder="사규에 대해 질문해 주세요..." onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+      <button class="send-btn" onclick="send()">
+        <svg viewBox="0 0 14 14" fill="none"><path d="M7 2v10M7 2L3 6M7 2l4 4" stroke="#EBF2E3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <div class="input-hint">Enter 전송 · Shift+Enter 줄바꿈</div>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────
+// 팀 공용 API 키 (여기에 입력하면 키 입력 화면이 뜨지 않아요)
+// 예: const TEAM_API_KEY = 'AIzaSyXXXXXXXXXXXXXXXXXXXXXXXXX';
+const TEAM_API_KEY = 'AIzaSyB1ZCAQrhOHpHU2MmuhGolmYAFJxM8buSE';
+// ─────────────────────────────────────────
+
+const SYSTEM_PROMPT = `당신은 테크이노베이션 주식회사의 사내 규정 전문 챗봇입니다.
+영업2팀 구성원들이 주로 사용하므로 출장, 경비, 법인카드 관련 질문이 많습니다.
+
+답변 원칙:
+1. 규정에 명시된 내용은 구체적 수치(금액, 일수, 기한)와 함께 안내하세요
+2. 승인 권한자(팀장/부장/임원)가 있으면 반드시 명시하세요
+3. 관련 절차가 있으면 단계별로 간결하게 안내하세요
+4. 문서에 없는 내용은 담당부서 안내: 인사팀(최민지팀장 ext.102) 또는 재무팀(임재훈팀장 ext.101)
+5. 직장 동료에게 설명하듯 자연스럽고 친절하게
+6. 줄바꿈을 적절히 활용해 읽기 쉽게 작성
+
+=== 테크이노베이션 사내 규정 ===
+
+[기본사규]
+근무: 월~금 09:00~18:00(실근무8h), 유연근무 09~19범위 팀장승인, 재택 주2회이상 사무실출근필수
+연차: 연15일(기본), 당해연도소멸, 최소3일전신청
+경조사: 본인결혼5일·배우자출산5일·부모사망5일·배우자부모사망3일·형제자매사망2일
+병가: 진단서제출시 연10일유급
+급여지급일: 매월25일(토일이면앞당김), 계좌이체
+상여금: 연2회(상반기/하반기)
+복리후생: 명절선물·생일선물·건강검진연1회·법인카드·도서구매월5만원
+퇴직금: 근속1년이상, 월평균임금×근속년수
+복장: 자유캐주얼, 고객미팅시비즈니스캐주얼필수
+징계: 경고→감봉(10~50%,최대3개월)→정직(3~30일)→해고
+
+[연차및휴가규정]
+연차: 1~2년=15일, 2~3년=16일, 3년이상=17일, 임원=20일
+최소단위: 반일(4시간), 신청: 최소3일전서면
+미사용: 12/31소멸, 퇴직시미사용분지급
+경조사(유급): 결혼5일/배우자출산5일/부모사망5일/배우자부모사망3일/형제자매2일/조부모1일
+병가: 연10일유급, 3일이상진단서필수, 장기3개월이상→휴직처리
+육아휴직: 자녀만8세이하, 최대1년(6개월분할가능), 급여없음(고용보험수당)
+생리휴가: 여성직원, 월1일유급
+산전후휴가: 분만전4주~분만후8주(쌍둥이12주), 유급100%
+특별휴일: 설추석연휴전후3일, 창립기념일, 여름휴가(7~8월중3일)
+
+[경비청구규정]
+인정항목: 교통비(출장실비)/숙박(1박최대150,000원)/식사(1일최대50,000원:조식10k·중식15k·석식25k)/통신비(월최대50,000원)/도서(월5만원이내)/고객접대(1인최대100,000원,부장급이상)
+비인정: 음주(미팅제외)·개인용품·가족경비·오락·보험료·벌금
+직급별월한도: 사원500만/대리800만/차장1,200만/과장1,500만/부장2,000만
+법인카드월한도: 사원300만/대리500만/차장1,000만/과장1,500만
+청구절차: 영수증준비→경비청구서작성→팀장검토→부장검토→재무팀→승인→25일지급
+마감: 매월마지막금요일 / 긴급청구: 팀장사전승인후즉시가능
+
+[법인카드사용규정]
+자동발급: 차장급이상, 각팀장 / 신청발급: 사원신청후부장이상승인(5~7일소요)
+월한도: 사원300만/대리500만/차장1,000만/과장1,500만/부장2,500만
+허가: 교통비·숙박비·식사비·통신비·사무용품·업무물품·고객미팅비·회의실료·배송료
+금지: 개인용품(의류화장품)·개인간식/주류(회식제외)·오락비·의료비·보험료·현금인출
+정산: 매월15일마감, 25일카드사청구 / 분실: 즉시카드사신고+재무팀당일보고
+
+[출장비규정]
+신청기준: 최소5일전(긴급당일가능), 해외2주전
+승인권한: 사원/대리→팀장, 차장/과장→부장, 부장→임원진
+항공: 이코노미기준, 6시간이상장거리프리미엄이코노미(부장이상), 비즈니스석12시간이상(임원진만)
+철도: KTX표준실, 부장이상특실가능
+숙박한도: 서울/경기150,000원/부산대구등대도시120,000원/중소도시100,000원/지방80,000원
+숙박조건: 4성급이하자동인정, 5성급사전승인필수, 에어비앤비차장급이상
+식사한도: 서울50,000원/대도시40,000원/중소도시30,000원/지방25,000원
+음주: 동반출장시석식1잔가능, 혼자시개인부담 / 세탁비: 3박이상인정
+출장보고서: 귀사후5일이내제출, 경비청구서함께
+
+[급여인상정책]
+정기인상: 연1회(1월), 2026년기본인상률4.5%, 범위2~7%
+성과등급별: A+(탁월95~100)=4.5%+성과급150%/A(우수85~94)=4.5%+120%/B(충족75~84)=4.5%+100%/C(개선필요65~74)=3.5%+50%/D(부족50~64)=2.5%+0%
+팀성과추가: 90%이상+1.0%/100%이상+1.5%/130%이상+2.0%
+직책수당(월): 임원1.5~3백만/부장80~120만/과장40~60만/차장20~30만/대리10~15만/사원없음
+상여금: 기본급150%(연3개월), 상반기2개월(6월)/하반기1개월(12월)
+인상제외: 정직중/최근6개월징계/D등급연속2회/장기휴직3개월이상
+
+[조직도_2026] 총145명
+경영진: CEO김철수, CFO이영희, CTO박민준, COO정수진, CSO이현주
+경영지원본부(본부장박은희/CFO직속): 재무팀(임재훈팀장ext.101)/인사팀(최민지팀장ext.102)/법무팀(이준호팀장ext.103)/구매팀(홍기준팀장ext.104)
+기술본부(본부장구태현/CTO직속): 백엔드팀(이재훈팀장ext.201)/프론트엔드팀(박시연팀장ext.202)/DevOps팀(유승현팀장ext.203)/QA팀(정이슬팀장ext.204)
+사업본부(본부장한상호/COO직속): 영업팀(김동욱팀장ext.301)/마케팅팀(이미영팀장ext.302)/고객지원팀(정나현팀장ext.303)/사업분석팀(유영준팀장ext.304)
+전략기획실(실장임희준/CSO직속): 전략팀(송준완팀장ext.401)/지속가능성팀(이은서팀장ext.402)/혁신팀(정원철팀장ext.403)
+
+[보고서양식]
+주간보고서: 매주금요일17:00제출, 월요일오전팀미팅피드백
+월간보고서: 보고자정보/KPI/목표달성/프로젝트/이슈/팀현황/성과분석/다음달계획
+출장보고서: 귀사후5일이내, 경비청구서동시제출, 영수증/회의록/계약서첨부필수
+회의록: 참석자/안건/의결사항/후속조치포함, 배포→참석자, 최종승인→회의주재자`;
+
+const GEMINI_MODEL = 'gemini-2.0-flash';
+let apiKey = '';
+let conv = [];
+let busy = false;
+
+window.addEventListener('DOMContentLoaded', () => {
+  if (TEAM_API_KEY && TEAM_API_KEY.startsWith('AIza')) {
+    apiKey = TEAM_API_KEY;
+    showChat();
+  }
+});
+
+function startChat() {
+  const val = document.getElementById('api-key-input').value.trim();
+  if (!val.startsWith('AIza')) {
+    alert('올바른 API 키를 입력해주세요. (AIzaSy... 로 시작)');
+    return;
+  }
+  apiKey = val;
+  showChat();
+}
+
+function showChat() {
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('chat-app').style.display = 'flex';
+}
+
+function resetChat() {
+  conv = [];
+  const area = document.getElementById('messages');
+  area.innerHTML = `
+    <div class="date-divider">오늘</div>
+    <div class="msg-row">
+      <div class="avatar">TI</div>
+      <div class="bubble">대화가 초기화되었어요. 다시 질문해주세요 😊</div>
+    </div>`;
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+}
+
+function ask(q) {
+  document.getElementById('msg-input').value = q;
+  send();
+}
+
+function addMsg(role, html, isTyping) {
+  const area = document.getElementById('messages');
+  const row = document.createElement('div');
+  row.className = 'msg-row' + (role === 'user' ? ' user' : '');
+  const av = document.createElement('div');
+  av.className = 'avatar' + (role === 'user' ? ' u' : '');
+  av.textContent = role === 'user' ? '나' : 'TI';
+  const bub = document.createElement('div');
+  bub.className = 'bubble' + (isTyping ? ' typing' : '');
+  bub.innerHTML = html;
+  row.appendChild(av);
+  row.appendChild(bub);
+  area.appendChild(row);
+  area.scrollTop = area.scrollHeight;
+  return bub;
+}
+
+async function send() {
+  if (busy) return;
+  const inp = document.getElementById('msg-input');
+  const q = inp.value.trim();
+  if (!q) return;
+  inp.value = ''; inp.style.height = 'auto';
+
+  addMsg('user', q.replace(/</g,'&lt;').replace(/>/g,'&gt;'));
+  conv.push({ role: 'user', parts: [{ text: q }] });
+
+  busy = true;
+  const typing = addMsg('bot', '<div class="td"></div><div class="td"></div><div class="td"></div>', true);
+
+  try {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        contents: conv,
+        generationConfig: { maxOutputTokens: 1024, temperature: 0.3 }
+      })
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      if (res.status === 400) throw new Error('API 키가 올바르지 않아요. 페이지를 새로고침 후 다시 입력해주세요.');
+      throw new Error(err.error?.message || `오류 ${res.status}`);
+    }
+
+    const data = await res.json();
+    const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || '답변을 가져오지 못했어요.';
+
+    typing.className = 'bubble';
+    typing.innerHTML = reply
+      .replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+      .replace(/\n/g,'<br>');
+
+    conv.push({ role: 'model', parts: [{ text: reply }] });
+    if (conv.length > 20) conv = conv.slice(-16);
+
+  } catch(e) {
+    typing.className = 'bubble';
+    typing.innerHTML = `<span style="color:#B05010">${e.message || '오류가 발생했어요. 잠시 후 다시 시도해주세요.'}</span>`;
+  }
+
+  busy = false;
+  document.getElementById('messages').scrollTop = 9999;
+}
+</script>
+</body>
+</html>
